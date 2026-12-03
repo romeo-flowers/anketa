@@ -570,6 +570,15 @@ footer{
     <div id="grid" class="grid"></div>
     <div id="empty" class="empty-state" style="display:none;">Витрина обновляется, загляните чуть позже 🌸</div>
 
+    <!-- 03.12.2026, Настя по видео: «витрину десертов можно показывать клиентам, чтобы видели, что есть». Только показ того, что
+         кондитер внёс в «В наличии» в CRM (название, цена, фото); заявка на десерт идёт по телефону магазина. Блок прячется, если
+         десертов нет или CRM не ответила. -->
+    <section id="dessertSec" style="display:none;margin-top:32px">
+      <h2 style="font-family:'Playfair Display',Georgia,serif;font-size:22px;margin:0 0 6px">Десерты в наличии</h2>
+      <p style="margin:0 0 14px;color:var(--muted);font-size:14px">Есть сейчас в магазине. Заказать можно по телефону.</p>
+      <div id="dessertGrid" class="grid"></div>
+    </section>
+
     <!-- 🔴 25.08.2026. Блок перенесён СВЕРХУ ВНИЗ. Замер воронки за 23.08: 83 захода на
          витрину → 5-6 открыли карточку букета → 1 заявка. То есть 94% уходили, не открыв
          ни одного букета. Причина была на первом экране: он начинался с премиума по
@@ -1643,7 +1652,32 @@ function loadVitrina(attempt){
       showVitrinaEmpty();
     });
 }
+// Десерты в наличии (03.12.2026): отдельный блок под букетами. Не влияет на витрину букетов: любая ошибка глушится, блок остаётся скрытым.
+const DESSERTS_URL = 'https://app.romeo-flowers.kz/api/v1/public/desserts';
+function loadDesserts(){
+  fetch(DESSERTS_URL, {cache: 'no-store'})
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(items => {
+      if (!Array.isArray(items) || !items.length) return;
+      const grid = document.getElementById('dessertGrid');
+      grid.innerHTML = '';
+      items.forEach(it => {
+        const c = document.createElement('div');
+        c.className = 'card';
+        const nm = cleanName(it.name || '');
+        c.innerHTML =
+          '<div class="photo">' + (it.photo ? '<img src="' + it.photo + '" alt="' + nm.replace(/"/g, '&quot;') + '" loading="lazy" decoding="async">' : 'фото скоро') + '</div>' +
+          '<div class="body"><div class="name">' + nm + '</div><div class="price">' + fmtPrice(it.price) + '</div>' +
+          (it.last ? '<div style="font-size:13px;color:var(--muted)">Осталось немного</div>' : '') + '</div>';
+        grid.appendChild(c);
+      });
+      document.getElementById('dessertSec').style.display = '';
+    })
+    .catch(() => {});
+}
+
 loadVitrinaFast();
+loadDesserts();
 
 // Счётчик заходов на витрину (19.08.2026). До этого страница считала только ЗАЯВКИ, а
 // сколько людей вообще пришло — не знал никто. Из-за этого тест рекламы с ИИ-моделью
